@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>SkillPace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0d0d0f;--surface:#17171a;--surface2:#1f1f24;--border:rgba(255,255,255,0.07);
+  --text:#f0efe8;--muted:rgba(240,239,232,0.45);--hint:rgba(240,239,232,0.20);
+  --accent-fr:#a78bfa;--accent-da:#34d399;--accent-warn:#fbbf24;
+  --radius:16px;--radius-sm:10px;--tab-h:72px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);font-size:16px}
+#root{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto}
+.view{display:none;flex-direction:column;height:100%}
+.view.active{display:flex}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  padding-bottom:calc(var(--tab-h) + var(--safe-bottom) + 20px)}
+.scroll::-webkit-scrollbar{display:none}
+
+/* Header */
+.header{padding:calc(var(--safe-top) + 44px) 20px 16px;display:flex;justify-content:space-between;align-items:flex-end}
+.header-eyebrow{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.header-title{font-family:'DM Serif Display',serif;font-size:28px;letter-spacing:-.02em;line-height:1}
+.streak-chip{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.28);border-radius:20px;
+  padding:5px 12px;font-size:12px;color:var(--accent-warn);font-weight:500;display:flex;align-items:center;gap:5px;flex-shrink:0}
+
+/* Summary row */
+.sum-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 20px 20px}
+.sum-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center}
+.sum-val{font-family:'DM Serif Display',serif;font-size:22px}
+.sum-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:3px}
+
+/* Section label */
+.slabel{padding:0 20px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--hint);font-weight:500}
+
+/* Goal card */
+.goal-card{margin:0 20px 12px;background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;cursor:pointer;transition:transform .12s}
+.goal-card:active{transform:scale(.98)}
+.gc-top{padding:16px 16px 12px}
+.gc-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.gc-name{font-family:'DM Serif Display',serif;font-size:19px;letter-spacing:-.01em}
+.gc-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.gc-badge{font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;white-space:nowrap;flex-shrink:0;margin-left:8px}
+.gc-eta{font-size:12px;color:var(--muted);margin-bottom:10px}
+.gc-eta strong{color:var(--text)}
+.prog-track{height:4px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px;transition:width .5s ease}
+.gc-stats{display:flex;gap:14px;padding:10px 16px;border-top:1px solid var(--border);background:var(--surface2)}
+.gc-stat{font-size:12px;color:var(--muted)}
+.gc-stat strong{color:var(--text);display:block;font-size:13px;font-weight:500;margin-bottom:1px}
+
+/* Scale bar */
+.scale-wrap{padding:10px 16px 12px;border-top:1px solid var(--border)}
+.scale-track-outer{position:relative;height:6px;background:rgba(255,255,255,.07);border-radius:3px;margin:13px 0 7px}
+.scale-fill-inner{height:100%;border-radius:3px}
+.scale-dot{position:absolute;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border-radius:50%;border:2px solid var(--bg)}
+.scale-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--hint)}
+.scale-title{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:500}
+
+/* Add goal button */
+.add-btn{margin:4px 20px 20px;background:transparent;border:1.5px dashed rgba(255,255,255,.1);border-radius:var(--radius);
+  padding:16px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;
+  font-family:'DM Sans',sans-serif;font-size:14px;color:var(--muted);transition:all .2s;width:calc(100% - 40px)}
+.add-btn:active{opacity:.6;transform:scale(.98)}
+
+/* Quick log */
+.quick-btns{display:flex;gap:8px;flex-wrap:wrap;padding:0 20px 20px}
+.qbtn{padding:9px 15px;border-radius:20px;border:1px solid var(--border);background:var(--surface2);
+  font-size:13px;color:var(--muted);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s}
+.qbtn:active{transform:scale(.95)}
+
+/* Tab bar */
+#tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+  height:calc(var(--tab-h) + var(--safe-bottom));background:rgba(13,13,15,.92);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);display:flex;align-items:flex-start;padding-top:8px;z-index:100}
+.tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;
+  cursor:pointer;border:none;background:transparent;color:var(--hint);
+  font-family:'DM Sans',sans-serif;font-size:10px;letter-spacing:.04em;transition:color .2s}
+.tab-btn.active{color:var(--text)}
+.tab-icon{font-size:18px;height:22px;display:flex;align-items:center}
+.tab-dot{width:4px;height:4px;border-radius:50%;background:var(--accent-fr);margin:0 auto;opacity:0;transition:opacity .2s}
+.tab-btn.active .tab-dot{opacity:1}
+
+/* Back button */
+.back-btn{display:flex;align-items:center;gap:6px;padding:calc(var(--safe-top) + 44px) 20px 10px;
+  cursor:pointer;color:var(--muted);font-size:14px;background:none;border:none;
+  font-family:'DM Sans',sans-serif}
+.back-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+/* Detail view */
+.detail-hdr{padding:0 20px 16px}
+.detail-title{font-family:'DM Serif Display',serif;font-size:25px;letter-spacing:-.02em}
+.detail-sub{font-size:13px;color:var(--muted);margin-top:3px}
+
+/* Insight box */
+.insight{margin:0 20px 14px;border-radius:var(--radius);padding:14px 16px;font-size:13px;line-height:1.7;color:rgba(240,239,232,.8)}
+.insight strong{color:var(--text)}
+
+/* Milestone list */
+.ms-list{padding:0 20px;display:flex;flex-direction:column;gap:7px}
+.ms-row{display:flex;align-items:center;gap:12px;padding:13px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius-sm);cursor:pointer;transition:all .14s}
+.ms-row:active{transform:scale(.98);opacity:.75}
+.ms-row.done{opacity:.4}
+.ms-row.next{border-color:rgba(167,139,250,.35);background:rgba(167,139,250,.05)}
+.ms-check{width:21px;height:21px;border-radius:50%;border:1.5px solid var(--hint);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px;transition:all .2s}
+.ms-lbl{flex:1;font-size:14px;line-height:1.3}
+.ms-lbl.done{text-decoration:line-through;color:var(--muted)}
+.ms-ref{font-size:11px;color:var(--hint);white-space:nowrap}
+
+/* Log panel */
+.log-panel{margin:0 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.log-row{display:flex;gap:10px;margin-bottom:10px}
+.inp{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:12px 13px;font-size:15px;color:var(--text);font-family:'DM Sans',sans-serif;
+  outline:none;-webkit-appearance:none}
+.inp:focus{border-color:rgba(167,139,250,.4)}
+.inp::placeholder{color:var(--hint)}
+.primary-btn{width:100%;padding:13px;border-radius:var(--radius-sm);border:none;
+  font-family:'DM Serif Display',serif;font-size:17px;cursor:pointer;transition:all .14s;margin-top:4px}
+.primary-btn:active{transform:scale(.98)}
+
+/* Test history */
+.test-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:13px;display:flex;justify-content:space-between;align-items:center}
+.ti-meta{font-size:12px;color:var(--muted)}
+.ti-score{font-family:'DM Serif Display',serif;font-size:20px;margin-right:8px}
+.ti-level{font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px}
+
+/* Session log item */
+.sess-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:13px;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center}
+.sess-note{font-size:14px;margin-bottom:3px}
+.sess-meta{font-size:12px;color:var(--muted)}
+.sess-mins{font-family:'DM Serif Display',serif;font-size:20px;color:var(--muted)}
+.sess-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+/* Delete btn */
+.del-btn{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);border-radius:var(--radius-sm);
+  padding:12px;font-size:13px;color:#f87171;cursor:pointer;font-family:'DM Sans',sans-serif;
+  width:100%;text-align:center;transition:all .2s}
+.del-btn:active{opacity:.6}
+
+/* ── ADD GOAL WIZARD ── */
+.wiz-form{padding:0 20px}
+.wiz-title{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:6px}
+.wiz-sub{font-size:13px;color:var(--muted);margin-bottom:22px;line-height:1.6}
+.steps-dots{display:flex;gap:6px;margin-bottom:22px}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--hint);transition:all .2s}
+.sdot.on{background:var(--accent-fr);width:18px;border-radius:3px}
+.flabel{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--hint);margin-bottom:8px;font-weight:500}
+.fgroup{margin-bottom:18px}
+.full-inp{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:13px 14px;font-size:15px;color:var(--text);font-family:'DM Sans',sans-serif;
+  outline:none;-webkit-appearance:none}
+.full-inp:focus{border-color:rgba(167,139,250,.4)}
+.full-inp::placeholder{color:var(--hint)}
+.type-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.type-card{background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--radius-sm);
+  padding:14px 8px;text-align:center;cursor:pointer;transition:all .2s}
+.type-card.sel{border-color:rgba(167,139,250,.6);background:rgba(167,139,250,.08)}
+.type-card:active{transform:scale(.96)}
+.type-emoji{font-size:22px;margin-bottom:5px}
+.type-name{font-size:12px;font-weight:500}
+.type-desc{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.3}
+.color-row{display:flex;gap:10px;flex-wrap:wrap}
+.cdot{width:32px;height:32px;border-radius:50%;cursor:pointer;transition:all .2s;border:2.5px solid transparent}
+.cdot.sel{border-color:var(--text);transform:scale(1.1)}
+.ms-builder{display:flex;flex-direction:column;gap:7px;margin-bottom:10px}
+.ms-brow{display:flex;gap:8px;align-items:center}
+.ms-binp{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:10px 12px;font-size:14px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none}
+.ms-binp::placeholder{color:var(--hint)}
+.ms-brm{background:none;border:none;color:var(--hint);font-size:20px;cursor:pointer;padding:4px;line-height:1;flex-shrink:0}
+.ms-badd{background:transparent;border:1px dashed var(--border);border-radius:var(--radius-sm);
+  padding:10px;font-size:13px;color:var(--muted);cursor:pointer;font-family:'DM Sans',sans-serif;
+  width:100%;text-align:center;transition:all .2s}
+.ms-badd:active{opacity:.6}
+.row2{display:flex;gap:10px;margin-top:8px}
+.success-icon{font-size:52px;text-align:center;margin:36px 0 14px}
+</style>
+</head>
+<body>
+<div id="root">
+
+<!-- HOME -->
+<div id="view-home" class="view active">
+  <div class="scroll">
+    <div class="header">
+      <div>
+        <div class="header-eyebrow" id="today-date"></div>
+        <div class="header-title">SkillPace</div>
+      </div>
+      <div class="streak-chip">🔥 <span id="streak-num">0</span>d</div>
+    </div>
+    <div class="sum-row">
+      <div class="sum-card"><div class="sum-val" id="sh">0h</div><div class="sum-label">Logged</div></div>
+      <div class="sum-card"><div class="sum-val" id="sm">0</div><div class="sum-label">Milestones</div></div>
+      <div class="sum-card"><div class="sum-val" id="sg">0</div><div class="sum-label">Goals</div></div>
+    </div>
+    <div class="slabel">Your goals</div>
+    <div id="home-cards"></div>
+    <button class="add-btn" onclick="openAdd()"><span style="font-size:20px">+</span> Add a new goal</button>
+    <div class="slabel">Quick log</div>
+    <div class="quick-btns" id="quick-btns"></div>
+  </div>
+</div>
+
+<!-- DETAIL -->
+<div id="view-detail" class="view">
+  <button class="back-btn" onclick="goHome()">
+    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Back
+  </button>
+  <div class="scroll" id="detail-body"></div>
+</div>
+
+<!-- ADD GOAL -->
+<div id="view-add" class="view">
+  <button class="back-btn" onclick="goHome()">
+    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Back
+  </button>
+  <div class="scroll"><div class="wiz-form" id="wiz-body"></div></div>
+</div>
+
+<!-- LOG -->
+<div id="view-log" class="view">
+  <div class="scroll">
+    <div class="header">
+      <div><div class="header-eyebrow">History</div><div class="header-title">All sessions</div></div>
+    </div>
+    <div style="padding:0 20px" id="log-body"></div>
+  </div>
+</div>
+
+<!-- TAB BAR -->
+<div id="tabbar">
+  <button class="tab-btn active" id="tab-home" onclick="switchTab('home')">
+    <div class="tab-icon">⊙</div><span>Today</span><div class="tab-dot"></div>
+  </button>
+  <button class="tab-btn" id="tab-goals" onclick="switchTab('goals')">
+    <div class="tab-icon">◈</div><span>Goals</span><div class="tab-dot" style="background:var(--accent-da)"></div>
+  </button>
+  <button class="tab-btn" id="tab-log" onclick="switchTab('log')">
+    <div class="tab-icon">≡</div><span>Log</span><div class="tab-dot"></div>
+  </button>
+</div>
+
+</div>
+
+<script>
+// ── CONSTANTS ─────────────────────────────────────────────────────────────────
+const COLORS=['#a78bfa','#34d399','#fbbf24','#f472b6','#60a5fa','#fb923c','#a3e635','#e879f9'];
+const EMOJIS={course:'📚',test:'📊',output:'🎨'};
+const TYPE_HINTS={
+  course:{ms:'e.g. Module 1 — SQL basics',lbl:'Lessons or modules'},
+  test:{ms:'e.g. Hold a 5-min conversation',lbl:'Skill checkpoints'},
+  output:{ms:'e.g. Complete first painting',lbl:'Deliverables & projects'}
+};
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+const SEED={
+  french:{id:'french',name:'French',sub:'DELF A2 → B1 · TEF Canada',color:'#a78bfa',type:'test',targetScore:60,
+    testHistory:[
+      {date:'2026-04-10',score:18,label:'Self-assessment',level:'A1'},
+      {date:'2026-05-20',score:24,label:'Practice test',level:'A1+'},
+    ],
+    milestones:[
+      {id:'f1',label:'Alphabet, greetings & numbers',ref:10,done:true},
+      {id:'f2',label:'Basic phrases & present tense',ref:20,done:true},
+      {id:'f3',label:'Daily vocab — food, places, time',ref:30,done:false},
+      {id:'f4',label:'Past & future tense',ref:40,done:false},
+      {id:'f5',label:'Listening: podcasts & slow French',ref:48,done:false},
+      {id:'f6',label:'Hold a 5-min chat with a native',ref:58,done:false},
+      {id:'f7',label:'TEF Canada mock — NCLC 5 (B1)',ref:65,done:false},
+    ],
+    sessions:[
+      {date:'2026-05-20',minutes:30,note:'Duolingo + greetings'},
+      {date:'2026-05-22',minutes:45,note:'Language Transfer Unit 1'},
+      {date:'2026-05-25',minutes:30,note:'Numbers & vocab'},
+      {date:'2026-05-28',minutes:60,note:'Present tense exercises'},
+      {date:'2026-06-01',minutes:45,note:'Quizlet review'},
+    ]
+  },
+  data:{id:'data',name:'Data analyst',sub:'Break Into Tech · Charlotte Chaze',color:'#34d399',type:'course',
+    modules:[
+      {id:'m1',name:'Intro to SQL basics',lessons:[
+        {id:'l1',label:'1.1 Data, databases & SQL',done:false},{id:'l2',label:'1.2 Your first SQL query',done:false},
+        {id:'l3',label:'1.3 SELECT & FROM',done:false},{id:'l4',label:'1.4 WHERE clause',done:false},
+        {id:'l5',label:'1.5 ORDER BY',done:false},{id:'l6',label:'1.6 LIMIT & DISTINCT',done:false},
+        {id:'l7',label:'1.7 Basic aggregates',done:false},{id:'l8',label:'1.8 Module quiz',done:false},
+      ]},
+      {id:'m2',name:'Intermediate SQL',lessons:[
+        {id:'l9',label:'2.1 GROUP BY',done:false},{id:'l10',label:'2.2 HAVING',done:false},
+        {id:'l11',label:'2.3 JOINs (INNER)',done:false},{id:'l12',label:'2.4 LEFT & RIGHT JOINs',done:false},
+        {id:'l13',label:'2.5 Subqueries',done:false},{id:'l14',label:'2.6 Module quiz',done:false},
+      ]},
+      {id:'m3',name:'Python for data analysis',lessons:[
+        {id:'l15',label:'3.1 Python basics & setup',done:true},{id:'l16',label:'3.2 Variables & data types',done:true},
+        {id:'l17',label:'3.3 Loops & functions',done:true},{id:'l18',label:'3.4 Pandas intro',done:true},
+        {id:'l19',label:'3.5 DataFrames',done:false},{id:'l20',label:'3.6 Module quiz',done:false},
+      ]},
+      {id:'m4',name:'Data cleaning & EDA',lessons:[
+        {id:'l21',label:'4.1 Missing values',done:false},{id:'l22',label:'4.2 Outlier detection',done:false},
+        {id:'l23',label:'4.3 Exploratory analysis',done:false},{id:'l24',label:'4.4 Module quiz',done:false},
+      ]},
+      {id:'m5',name:'Data visualization',lessons:[
+        {id:'l25',label:'5.1 Matplotlib basics',done:false},{id:'l26',label:'5.2 Seaborn',done:false},
+        {id:'l27',label:'5.3 Tableau intro',done:false},{id:'l28',label:'5.4 Dashboard project',done:false},
+      ]},
+      {id:'m6',name:'Statistics for analysts',lessons:[
+        {id:'l29',label:'6.1 Descriptive stats',done:false},{id:'l30',label:'6.2 Distributions',done:false},
+        {id:'l31',label:'6.3 Hypothesis testing',done:false},{id:'l32',label:'6.4 Module quiz',done:false},
+      ]},
+      {id:'m7',name:'Portfolio & job prep',lessons:[
+        {id:'l33',label:'7.1 Portfolio project #1',done:false},{id:'l34',label:'7.2 Portfolio project #2',done:false},
+        {id:'l35',label:'7.3 Resume & LinkedIn',done:false},{id:'l36',label:'7.4 Interview prep',done:false},
+        {id:'l37',label:'7.5 Final project',done:false},
+      ]},
+    ],
+    sessions:[
+      {date:'2026-05-15',minutes:60,note:'Python basics'},
+      {date:'2026-05-18',minutes:90,note:'Whisper transcription tool'},
+      {date:'2026-05-21',minutes:45,note:'Loops & functions'},
+      {date:'2026-05-26',minutes:60,note:'Pandas intro'},
+    ]
+  }
+};
+
+function load(){
+  try{const s=localStorage.getItem('sp2');return s?JSON.parse(s):JSON.parse(JSON.stringify(SEED));}
+  catch(e){return JSON.parse(JSON.stringify(SEED));}
+}
+function save(){localStorage.setItem('sp2',JSON.stringify(ST));}
+let ST=load();
+let curGoal=null,curView='home',openMods={};
+let draft={},wizStep=1;
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function uid(){return Math.random().toString(36).slice(2,8);}
+function today(){return new Date().toISOString().split('T')[0];}
+function fmtMins(m){return m<60?m+'m':Math.round(m/60*10)/10+'h';}
+function allLessons(g){return(g.modules||[]).flatMap(m=>m.lessons);}
+function totalMins(g){return g.sessions.reduce((s,x)=>s+x.minutes,0);}
+function avgMinPerWeek(g){
+  if(g.sessions.length<2)return 0;
+  const dates=g.sessions.map(s=>new Date(s.date));
+  const span=Math.max(1,(Math.max(...dates)-Math.min(...dates))/(7*864e5));
+  return totalMins(g)/span;
+}
+function streak(g){
+  const sorted=[...g.sessions].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  if(!sorted.length)return 0;
+  let s=0,cur=new Date();cur.setHours(0,0,0,0);
+  for(const x of sorted){const d=new Date(x.date);d.setHours(0,0,0,0);if(Math.round((cur-d)/864e5)<=1){s++;cur=d;}else break;}
+  return s;
+}
+function etaMon(wks){
+  const d=new Date();d.setDate(d.getDate()+Math.round(wks)*7);
+  return d.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+}
+function lvl(s){return s<20?'A1':s<35?'A1+':s<50?'A2':s<65?'B1':s<78?'B2':'C1';}
+function showView(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+id).classList.add('active');}
+
+// ── ETA CALC ──────────────────────────────────────────────────────────────────
+function calcETA(g){
+  const avg=avgMinPerWeek(g);
+  if(avg<20)return null;
+  if(g.type==='test'){
+    const latest=(g.testHistory||[])[g.testHistory.length-1];
+    const score=latest?latest.score:0;
+    const rem=g.targetScore-score;
+    if(rem<=0)return{done:true};
+    const wks=Math.max(1,Math.round(rem*60/(avg*1.5)));
+    return{wks,mon:etaMon(wks)};
+  }
+  if(g.type==='course'){
+    const lessons=allLessons(g);
+    const rem=lessons.filter(l=>!l.done).length;
+    if(rem===0)return{done:true};
+    const wks=Math.max(1,Math.round(rem*30/avg));
+    return{wks,mon:etaMon(wks)};
+  }
+  if(g.type==='output'){
+    const ms=g.milestones||[];
+    const rem=ms.filter(m=>!m.done).length;
+    if(rem===0)return{done:true};
+    const wks=Math.max(1,Math.round(rem*60/avg));
+    return{wks,mon:etaMon(wks)};
+  }
+  return null;
+}
+
+function etaStr(g){
+  const r=calcETA(g);
+  if(!r)return'<strong>log more to predict</strong>';
+  if(r.done)return'<strong>Complete! 🎉</strong>';
+  return`<strong>${r.mon}</strong> (~${r.wks} wks)`;
+}
+
+// ── RENDER HOME ───────────────────────────────────────────────────────────────
+function renderHome(){
+  document.getElementById('today-date').textContent=new Date().toLocaleDateString('en-US',{weekday:'short',month:'long',day:'numeric'});
+  const goals=Object.values(ST);
+  const strk=Math.max(0,...goals.map(g=>streak(g)));
+  document.getElementById('streak-num').textContent=strk;
+  const allM=goals.reduce((s,g)=>s+totalMins(g),0);
+  document.getElementById('sh').textContent=fmtMins(allM);
+  const msCount=goals.reduce((s,g)=>{
+    if(g.type==='course')return s+allLessons(g).filter(l=>l.done).length;
+    return s+(g.milestones||[]).filter(m=>m.done).length;
+  },0);
+  document.getElementById('sm').textContent=msCount;
+  document.getElementById('sg').textContent=goals.length;
+
+  // Goal cards
+  const el=document.getElementById('home-cards');
+  el.innerHTML=goals.map(g=>goalCardHTML(g)).join('');
+
+  // Quick log
+  const qb=document.getElementById('quick-btns');
+  const qopts=goals.flatMap(g=>[15,30].map(m=>({gid:g.id,name:g.name,mins:m,color:g.color,emoji:EMOJIS[g.type]})));
+  qb.innerHTML=qopts.slice(0,6).map(o=>`<button class="qbtn" onclick="quickLog('${o.gid}',${o.mins})">${o.emoji} ${o.mins}m ${o.name.split(' ')[0]}</button>`).join('');
+}
+
+function goalCardHTML(g){
+  const eta=etaStr(g);
+  let progPct=0,badge='',scaleHTML='',statsHTML='';
+
+  if(g.type==='test'){
+    const latest=(g.testHistory||[])[g.testHistory.length-1];
+    const score=latest?latest.score:0;
+    progPct=Math.round(Math.min(100,score/g.targetScore*100));
+    badge=lvl(score);
+    const sp=Math.min(98,Math.max(2,score));
+    scaleHTML=`<div class="scale-wrap">
+      <div class="scale-title">Proficiency score</div>
+      <div class="scale-track-outer">
+        <div class="scale-fill-inner" style="width:${score}%;background:${g.color}"></div>
+        <div class="scale-dot" style="left:${sp}%;background:${g.color}"></div>
+      </div>
+      <div class="scale-labels"><span>A1</span><span>A2</span><span>B1✦</span><span>B2</span><span>C1</span></div>
+    </div>`;
+    statsHTML=`<div class="gc-stat"><strong>${g.sessions.length}</strong>Sessions</div>
+      <div class="gc-stat"><strong>${fmtMins(totalMins(g))}</strong>Logged</div>
+      <div class="gc-stat"><strong>${score}</strong>Last score</div>`;
+  } else if(g.type==='course'){
+    const lessons=allLessons(g),done=lessons.filter(l=>l.done).length;
+    progPct=Math.round(done/lessons.length*100);
+    badge=progPct+'%';
+    statsHTML=`<div class="gc-stat"><strong>${done}</strong>Lessons done</div>
+      <div class="gc-stat"><strong>${lessons.length}</strong>Total</div>
+      <div class="gc-stat"><strong>${fmtMins(totalMins(g))}</strong>Logged</div>`;
+  } else {
+    const ms=g.milestones||[],done=ms.filter(m=>m.done).length;
+    progPct=ms.length?Math.round(done/ms.length*100):0;
+    badge=done+'/'+ms.length;
+    statsHTML=`<div class="gc-stat"><strong>${done}</strong>Done</div>
+      <div class="gc-stat"><strong>${ms.length}</strong>Total</div>
+      <div class="gc-stat"><strong>${fmtMins(totalMins(g))}</strong>Logged</div>`;
+  }
+
+  return`<div class="goal-card" onclick="openDetail('${g.id}')">
+    <div class="gc-top">
+      <div class="gc-row">
+        <div><div class="gc-name">${g.name}</div><div class="gc-sub">${g.sub||''}</div></div>
+        <div class="gc-badge" style="background:${g.color}22;color:${g.color}">${badge}</div>
+      </div>
+      <div class="gc-eta">ETA: ${eta}</div>
+      <div class="prog-track"><div class="prog-fill" style="width:${progPct}%;background:${g.color}"></div></div>
+    </div>
+    ${scaleHTML}
+    <div class="gc-stats">${statsHTML}</div>
+  </div>`;
+}
+
+function quickLog(gid,mins){
+  ST[gid].sessions.push({date:today(),minutes:mins,note:'Quick log'});
+  save();renderHome();
+}
+
+// ── DETAIL VIEW ───────────────────────────────────────────────────────────────
+function openDetail(gid){
+  curGoal=gid;const g=ST[gid];
+  const r=calcETA(g);
+  const insightTxt=r&&!r.done?
+    `At your current pace of <strong>${Math.round(avgMinPerWeek(g))} min/week</strong>, you'll reach your goal around <strong>${r.mon}</strong> — ${r.wks} weeks away. Stay consistent and it moves closer.`
+    :r&&r.done?'You\'ve completed all milestones. Set a new goal!'
+    :'Log at least 2 weeks of sessions to unlock your ETA prediction.';
+
+  let body=`<div class="detail-hdr">
+    <div class="detail-title">${g.name}</div>
+    <div class="detail-sub">${g.sub||''}</div>
+  </div>
+  <div class="insight" style="background:${g.color}0f;border:1px solid ${g.color}25">${insightTxt}</div>`;
+
+  // Test score section
+  if(g.type==='test'){
+    const latest=(g.testHistory||[])[g.testHistory.length-1];
+    const score=latest?latest.score:0;
+    const sp=Math.min(98,Math.max(2,score));
+    body+=`<div class="slabel">Proficiency scale</div>
+    <div style="margin:0 20px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px">
+      <div class="scale-track-outer" style="margin:10px 0 8px">
+        <div class="scale-fill-inner" style="width:${score}%;background:${g.color}"></div>
+        <div class="scale-dot" style="left:${sp}%;background:${g.color}"></div>
+      </div>
+      <div class="scale-labels" style="margin-bottom:10px"><span>A1 (0)</span><span>A2 (40)</span><span>B1 (60)</span><span>B2 (80)</span><span>C1 (90)</span></div>
+      <div style="font-size:12px;color:var(--muted)">Target: <strong style="color:${g.color}">${g.targetScore} pts</strong> · Current: <strong style="color:var(--text)">${score} pts (${lvl(score)})</strong></div>
+    </div>
+    <div class="slabel">Record a mock test score</div>
+    <div class="log-panel" style="margin-bottom:0">
+      <div class="log-row">
+        <input class="inp" id="sc-val" type="number" min="0" max="100" placeholder="Score (0–100)" style="max-width:130px"/>
+        <select class="inp" id="sc-lbl">
+          <option>Self-assessment</option><option>Practice test</option><option>DELF mock</option>
+          <option>TEF Canada mock</option><option>italki session</option>
+        </select>
+      </div>
+      <button class="primary-btn" style="background:${g.color};color:#0d0d0f" onclick="addScore()">Record score</button>
+    </div>
+    <div class="slabel" style="margin-top:16px">Test history</div>
+    <div style="padding:0 20px;display:flex;flex-direction:column;gap:7px">
+      ${[...(g.testHistory||[])].reverse().map(t=>`
+        <div class="test-item">
+          <div class="ti-meta">${t.date}<br>${t.label}</div>
+          <div style="display:flex;align-items:center">
+            <div class="ti-score">${t.score}</div>
+            <div class="ti-level" style="background:${g.color}22;color:${g.color}">${t.level}</div>
+          </div>
+        </div>`).join('')}
+    </div>
+    <div class="slabel" style="margin-top:16px">Skill checkpoints</div>
+    <div class="ms-list">
+      ${(g.milestones||[]).map((m,i)=>{
+        const doneC=(g.milestones||[]).filter(x=>x.done).length;
+        const isNext=!m.done&&i===doneC;
+        return`<div class="ms-row${m.done?' done':''}${isNext?' next':''}" onclick="toggleMs('${m.id}')">
+          <div class="ms-check" style="${m.done?`background:${g.color};border-color:${g.color};color:#0d0d0f`:''}">${m.done?'✓':''}</div>
+          <div class="ms-lbl${m.done?' done':''}">${m.label}</div>
+          <div class="ms-ref">~${m.ref}pts</div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  // Course modules
+  if(g.type==='course'){
+    body+=`<div class="slabel">Course modules</div>
+    <div class="ms-list">
+      ${(g.modules||[]).map(mod=>{
+        const mDone=mod.lessons.filter(l=>l.done).length;
+        const isOpen=openMods[mod.id];
+        return`<div style="margin-bottom:0">
+          <div class="ms-row" style="border-radius:${isOpen?'10px 10px 0 0':'10px'}" onclick="toggleMod('${mod.id}')">
+            <div style="width:20px;height:20px;border-radius:50%;background:${mDone===mod.lessons.length?g.color:mDone>0?g.color+'55':'var(--surface2)'};
+              border:1.5px solid ${mDone===mod.lessons.length?g.color:'var(--hint)'};flex-shrink:0;
+              display:flex;align-items:center;justify-content:center;font-size:9px;color:#0d0d0f">${mDone===mod.lessons.length?'✓':''}</div>
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">${mod.name}</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px">${mDone}/${mod.lessons.length} lessons</div></div>
+            <div style="font-size:16px;color:var(--hint)">${isOpen?'∧':'∨'}</div>
+          </div>
+          ${isOpen?`<div style="background:var(--surface2);border:1px solid var(--border);border-top:none;border-radius:0 0 10px 10px;padding:7px;display:flex;flex-direction:column;gap:5px">
+            ${mod.lessons.map(l=>`
+              <div class="ms-row${l.done?' done':''}" style="border-radius:8px;padding:10px 12px" onclick="toggleLesson('${mod.id}','${l.id}')">
+                <div class="ms-check" style="${l.done?`background:${g.color};border-color:${g.color};color:#0d0d0f`:''}">${l.done?'✓':''}</div>
+                <div class="ms-lbl${l.done?' done':''}" style="font-size:13px">${l.label}</div>
+              </div>`).join('')}
+          </div>`:''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }
+
+  // Output milestones
+  if(g.type==='output'){
+    const ms=g.milestones||[];
+    const doneC=ms.filter(m=>m.done).length;
+    body+=`<div class="slabel">Deliverables</div>
+    <div class="ms-list">
+      ${ms.map((m,i)=>`
+        <div class="ms-row${m.done?' done':''}${(!m.done&&i===doneC)?' next':''}" onclick="toggleMs('${m.id}')">
+          <div class="ms-check" style="${m.done?`background:${g.color};border-color:${g.color};color:#0d0d0f`:''}">${m.done?'✓':''}</div>
+          <div class="ms-lbl${m.done?' done':''}">${m.label}</div>
+        </div>`).join('')}
+    </div>`;
+  }
+
+  body+=`<div class="slabel" style="margin-top:16px">Log study session</div>
+  <div class="log-panel">
+    <div class="log-row">
+      <input class="inp" id="log-min" type="number" min="5" max="480" placeholder="Minutes" style="max-width:110px"/>
+      <input class="inp" id="log-note" placeholder="What did you work on?"/>
+    </div>
+    <button class="primary-btn" style="background:${g.color};color:#0d0d0f" onclick="logSess()">Log session</button>
+  </div>
+  <div style="padding:8px 20px 0">
+    <button class="del-btn" onclick="delGoal('${g.id}')">Delete this goal</button>
+  </div>`;
+
+  document.getElementById('detail-body').innerHTML=body;
+  document.getElementById('detail-body').scrollTop=0;
+  showView('detail');
+}
+
+function logSess(){
+  const g=ST[curGoal];
+  const m=parseInt(document.getElementById('log-min').value);
+  const n=document.getElementById('log-note').value||'Study session';
+  if(!m||m<1){document.getElementById('log-min').focus();return;}
+  g.sessions.push({date:today(),minutes:m,note:n});
+  save();openDetail(curGoal);renderHome();
+}
+function addScore(){
+  const g=ST[curGoal];
+  const sc=parseInt(document.getElementById('sc-val').value);
+  const lb=document.getElementById('sc-lbl').value||'Practice test';
+  if(isNaN(sc)||sc<0||sc>100){document.getElementById('sc-val').focus();return;}
+  if(!g.testHistory)g.testHistory=[];
+  g.testHistory.push({date:today(),score:sc,label:lb,level:lvl(sc)});
+  save();openDetail(curGoal);renderHome();
+}
+function toggleMs(mid){
+  const g=ST[curGoal];const m=(g.milestones||[]).find(x=>x.id===mid);
+  if(m){m.done=!m.done;save();openDetail(curGoal);renderHome();}
+}
+function toggleLesson(mid,lid){
+  const g=ST[curGoal];
+  const mod=(g.modules||[]).find(m=>m.id===mid);
+  const l=mod?mod.lessons.find(x=>x.id===lid):null;
+  if(l){l.done=!l.done;save();openDetail(curGoal);renderHome();}
+}
+function toggleMod(mid){openMods[mid]=!openMods[mid];openDetail(curGoal);}
+function delGoal(gid){
+  if(!confirm('Delete this goal and all its data?'))return;
+  delete ST[gid];save();goHome();
+}
+
+// ── ADD GOAL WIZARD ───────────────────────────────────────────────────────────
+function openAdd(){
+  draft={name:'',sub:'',color:COLORS[0],type:'course',milestones:[{id:uid(),label:'',done:false}],targetScore:60,plannedHrs:5};
+  wizStep=1;renderWiz();showView('add');
+}
+function renderWiz(){
+  const el=document.getElementById('wiz-body');
+  const dots=[1,2,3,4].map(i=>`<div class="sdot${i===wizStep?' on':''}"></div>`).join('');
+
+  if(wizStep===1){el.innerHTML=`
+    <div class="wiz-title">New goal</div>
+    <div class="wiz-sub">What skill are you building?</div>
+    <div class="steps-dots">${dots}</div>
+    <div class="fgroup"><div class="flabel">Goal name</div>
+      <input class="full-inp" id="w-name" placeholder="e.g. Korean, Watercolor, Guitar" value="${draft.name}" oninput="draft.name=this.value"/>
+    </div>
+    <div class="fgroup"><div class="flabel">Short description (optional)</div>
+      <input class="full-inp" id="w-sub" placeholder="e.g. TOPIK Level 1 · Beginner" value="${draft.sub}" oninput="draft.sub=this.value"/>
+    </div>
+    <div class="fgroup"><div class="flabel">Measurement type</div>
+      <div class="type-grid">
+        <div class="type-card${draft.type==='course'?' sel':''}" onclick="draft.type='course';renderWiz()">
+          <div class="type-emoji">📚</div><div class="type-name">Course</div><div class="type-desc">Lessons & modules</div>
+        </div>
+        <div class="type-card${draft.type==='test'?' sel':''}" onclick="draft.type='test';renderWiz()">
+          <div class="type-emoji">📊</div><div class="type-name">Test score</div><div class="type-desc">Mock exams & scores</div>
+        </div>
+        <div class="type-card${draft.type==='output'?' sel':''}" onclick="draft.type='output';renderWiz()">
+          <div class="type-emoji">🎨</div><div class="type-name">Output</div><div class="type-desc">Projects & deliverables</div>
+        </div>
+      </div>
+    </div>
+    <div class="fgroup"><div class="flabel">Color</div>
+      <div class="color-row">${COLORS.map(c=>`<div class="cdot${draft.color===c?' sel':''}" style="background:${c}" onclick="draft.color='${c}';renderWiz()"></div>`).join('')}</div>
+    </div>
+    <button class="primary-btn" style="background:${draft.color};color:#0d0d0f" onclick="wizNext()">Next →</button>`;
+  }
+
+  if(wizStep===2){
+    const isTest=draft.type==='test';
+    el.innerHTML=`
+    <div class="wiz-title">How will you measure?</div>
+    <div class="wiz-sub">${isTest?'Set your target score. Your mock test results plot on a scale — like stepping on a scale.':'How many hours per week do you plan to study? This seeds your ETA.'}</div>
+    <div class="steps-dots">${dots}</div>
+    ${isTest?`<div class="fgroup"><div class="flabel">Target score (0–100)</div>
+      <input class="full-inp" id="w-target" type="number" min="10" max="100" value="${draft.targetScore}" oninput="draft.targetScore=parseInt(this.value)||60"/>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px">Guide: A1≈20 · A2≈40 · B1≈60 · B2≈80 · C1≈90</div>
+    </div>`:`<div class="fgroup"><div class="flabel">Planned study hours/week</div>
+      <input class="full-inp" id="w-hrs" type="number" min="1" max="40" value="${draft.plannedHrs||5}" oninput="draft.plannedHrs=parseInt(this.value)||5"/>
+    </div>`}
+    <div class="row2">
+      <button class="primary-btn" style="background:var(--surface2);color:var(--text);flex:1" onclick="wizPrev()">← Back</button>
+      <button class="primary-btn" style="background:${draft.color};color:#0d0d0f;flex:2" onclick="wizNext()">Next →</button>
+    </div>`;
+  }
+
+  if(wizStep===3){
+    const h=TYPE_HINTS[draft.type];
+    el.innerHTML=`
+    <div class="wiz-title">Add milestones</div>
+    <div class="wiz-sub">These are your checkpoints — proof you're making progress. Add 3–8 to start.</div>
+    <div class="steps-dots">${dots}</div>
+    <div class="flabel">${h.lbl}</div>
+    <div class="ms-builder" id="ms-builder">
+      ${draft.milestones.map((m,i)=>`
+        <div class="ms-brow">
+          <input class="ms-binp" placeholder="${h.ms}" value="${m.label}" oninput="draft.milestones[${i}].label=this.value"/>
+          <button class="ms-brm" onclick="rmMs(${i})">×</button>
+        </div>`).join('')}
+    </div>
+    <button class="ms-badd" onclick="addMs()">+ Add milestone</button>
+    <div class="row2" style="margin-top:16px">
+      <button class="primary-btn" style="background:var(--surface2);color:var(--text);flex:1" onclick="wizPrev()">← Back</button>
+      <button class="primary-btn" style="background:${draft.color};color:#0d0d0f;flex:2" onclick="wizNext()">Create goal →</button>
+    </div>`;
+  }
+
+  if(wizStep===4){
+    el.innerHTML=`
+    <div class="success-icon">🎯</div>
+    <div style="text-align:center">
+      <div class="wiz-title" style="text-align:center">${draft.name} is live!</div>
+      <div class="wiz-sub" style="text-align:center;margin-top:8px">Your goal is set. Start logging sessions and SkillPace will calculate your ETA as your pace builds.</div>
+    </div>
+    <div style="margin:24px 0;background:var(--surface);border:1px solid ${draft.color}33;border-radius:var(--radius);padding:16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:36px;height:36px;border-radius:50%;background:${draft.color}22;display:flex;align-items:center;justify-content:center;font-size:18px">${EMOJIS[draft.type]}</div>
+        <div>
+          <div style="font-weight:500">${draft.name}</div>
+          <div style="font-size:12px;color:var(--muted)">${draft.milestones.filter(m=>m.label).length} milestones · ${draft.type}</div>
+        </div>
+      </div>
+    </div>
+    <button class="primary-btn" style="background:${draft.color};color:#0d0d0f" onclick="goHome()">Go to dashboard</button>`;
+  }
+}
+
+function wizNext(){
+  if(wizStep===1&&!draft.name.trim()){document.getElementById('w-name')&&document.getElementById('w-name').focus();return;}
+  if(wizStep===3){
+    const gid=uid();
+    const ms=draft.milestones.filter(m=>m.label.trim()).map(m=>({id:uid(),label:m.label,done:false,ref:0}));
+    const g={id:gid,name:draft.name.trim(),sub:draft.sub.trim(),color:draft.color,type:draft.type,milestones:ms,sessions:[]};
+    if(draft.type==='test'){g.targetScore=draft.targetScore||60;g.testHistory=[];}
+    if(draft.type==='course'){
+      g.modules=[{id:uid(),name:draft.name+' curriculum',lessons:ms.map(m=>({id:uid(),label:m.label,done:false}))}];
+      delete g.milestones;
+    }
+    ST[gid]=g;save();curGoal=gid;renderHome();
+  }
+  wizStep=Math.min(4,wizStep+1);renderWiz();
+}
+function wizPrev(){wizStep=Math.max(1,wizStep-1);renderWiz();}
+function addMs(){draft.milestones.push({id:uid(),label:'',done:false});renderWiz();}
+function rmMs(i){if(draft.milestones.length>1){draft.milestones.splice(i,1);renderWiz();}}
+
+// ── LOG VIEW ──────────────────────────────────────────────────────────────────
+function renderLog(){
+  const all=Object.values(ST).flatMap(g=>g.sessions.map(s=>({...s,name:g.name,color:g.color})))
+    .sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const el=document.getElementById('log-body');
+  if(!all.length){el.innerHTML='<div style="text-align:center;color:var(--muted);padding:40px 0;font-size:14px">No sessions yet.</div>';return;}
+  el.innerHTML=all.map(s=>`
+    <div class="sess-item">
+      <div>
+        <div class="sess-note"><span class="sess-dot" style="background:${s.color}"></span>${s.note||'Study session'}</div>
+        <div class="sess-meta">${s.date} · ${s.name}</div>
+      </div>
+      <div class="sess-mins">${s.minutes}m</div>
+    </div>`).join('');
+}
+
+// ── NAV ───────────────────────────────────────────────────────────────────────
+function goHome(){curGoal=null;showView('home');switchTab('home',true);renderHome();}
+function switchTab(tab,silent){
+  curView=tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if(silent)return;
+  if(tab==='home'){showView('home');renderHome();}
+  else if(tab==='goals'){
+    const keys=Object.keys(ST);
+    if(curGoal&&ST[curGoal])openDetail(curGoal);
+    else if(keys.length)openDetail(keys[0]);
+    else openAdd();
+  }
+  else if(tab==='log'){showView('log');renderLog();}
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+renderHome();
+</script>
+</body>
+</html>
